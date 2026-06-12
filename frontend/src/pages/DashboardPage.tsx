@@ -4,6 +4,8 @@ import { PaymentTable } from '../components/PaymentTable'
 import { StatusFilter } from '../components/StatusFilter'
 import { usePayments } from '../hooks/usePayments'
 import { useAuthStore } from '../store/authStore'
+import { exportPaymentsPdf } from '../utils/exportPaymentsPdf'
+import { canExportPdf } from '../utils/permissions'
 
 export function DashboardPage() {
   const navigate = useNavigate()
@@ -12,9 +14,22 @@ export function DashboardPage() {
   const { payments, summary, loading, error, statusFilter, setStatusFilter, refetch } =
     usePayments()
 
+  const showExport = canExportPdf(role)
+
   function handleLogout() {
     clearAuth()
     navigate('/login', { replace: true })
+  }
+
+  function handleExportPdf() {
+    if (!summary || !canExportPdf(role)) return
+
+    exportPaymentsPdf({
+      payments,
+      summary,
+      statusFilter,
+      exportedBy: role === 'operation' ? 'Operation Team' : String(role),
+    })
   }
 
   return (
@@ -26,6 +41,16 @@ export function DashboardPage() {
         </div>
         <div className="header-actions">
           <span className="role-badge">{role?.toUpperCase()}</span>
+          {showExport && (
+            <button
+              type="button"
+              className="primary-btn export-btn"
+              onClick={handleExportPdf}
+              disabled={loading || payments.length === 0}
+            >
+              Export PDF
+            </button>
+          )}
           <button type="button" className="ghost-btn" onClick={() => void refetch()}>
             Refresh
           </button>
