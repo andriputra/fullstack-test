@@ -1,0 +1,180 @@
+openapi: 3.0.3
+info:
+  title: Payment Dashboard API
+  description: Internal dashboard API for monitoring incoming payments
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+paths:
+  /dashboard/v1/auth/login:
+    post:
+      summary: Authenticate user
+      description: Accepts email and password, returns JWT token and user role
+      operationId: login
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Successful authentication
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          description: Invalid request body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /dashboard/v1/payments:
+    get:
+      summary: List payments
+      description: Returns the full list of payments, optionally filtered by status
+      operationId: listPayments
+      tags:
+        - Payments
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Filter payments by status
+          schema:
+            type: string
+            enum:
+              - completed
+              - processing
+              - failed
+      responses:
+        '200':
+          description: List of payments
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentListResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: cs@durianpay.id
+        password:
+          type: string
+          format: password
+          example: password123
+    LoginResponse:
+      type: object
+      required:
+        - token
+        - role
+      properties:
+        token:
+          type: string
+          description: JWT access token
+        role:
+          type: string
+          enum:
+            - cs
+            - operation
+          description: User role for access control
+    Payment:
+      type: object
+      required:
+        - id
+        - merchant_name
+        - date
+        - amount
+        - status
+      properties:
+        id:
+          type: string
+          example: PAY-001
+        merchant_name:
+          type: string
+          example: Toko Sejahtera
+        date:
+          type: string
+          format: date-time
+          example: '2024-06-01T10:30:00Z'
+        amount:
+          type: integer
+          format: int64
+          description: Amount in smallest currency unit (IDR cents)
+          example: 15000000
+        status:
+          type: string
+          enum:
+            - completed
+            - processing
+            - failed
+    PaymentListResponse:
+      type: object
+      required:
+        - payments
+        - summary
+      properties:
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
+        summary:
+          $ref: '#/components/schemas/PaymentSummary'
+    PaymentSummary:
+      type: object
+      required:
+        - total
+        - completed
+        - processing
+        - failed
+      properties:
+        total:
+          type: integer
+          example: 50
+        completed:
+          type: integer
+          example: 40
+        processing:
+          type: integer
+          example: 5
+        failed:
+          type: integer
+          example: 5
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          example: invalid credentials
