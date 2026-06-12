@@ -1,5 +1,7 @@
 {
   "name": "frontend",
+  "description": "Payment Dashboard - Full Stack Take Home Assignment",
+  "author": "Agus Andri Putra",
   "private": true,
   "version": "0.0.0",
   "type": "module",
